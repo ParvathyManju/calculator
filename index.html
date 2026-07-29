@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart GUI Calculator | Flask & MySQL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 10% 20%, rgb(18, 22, 34) 0%, rgb(9, 11, 18) 90.1%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      padding: 20px;
+    }
+
+    .app-container {
+      display: flex;
+      gap: 24px;
+      max-width: 900px;
+      width: 100%;
+      align-items: stretch;
+    }
+
+    /* Calculator Main Glass Card */
+    .calculator-card {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Header Bar */
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #a855f7, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: #10b981;
+      background: rgba(16, 185, 129, 0.1);
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    /* Display Area */
+    .display-screen {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: 110px;
+      word-break: break-all;
+    }
+
+    .history-expression {
+      font-size: 0.95rem;
+      color: rgba(255, 255, 255, 0.45);
+      min-height: 24px;
+      margin-bottom: 6px;
+    }
+
+    .main-input {
+      font-size: 2.2rem;
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: 1px;
+    }
+
+    /* Keypad Grid */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      height: 60px;
+      border: none;
+      outline: none;
+      border-radius: 16px;
+      font-size: 1.25rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    /* Distinct Button Styles */
+    .btn-clear {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-clear:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-op {
+      background: rgba(168, 85, 247, 0.15);
+      color: #c084fc;
+      border-color: rgba(168, 85, 247, 0.25);
+      font-weight: 600;
+    }
+
+    .btn-op:hover {
+      background: rgba(168, 85, 247, 0.28);
+    }
+
+    .btn-equal {
+      background: linear-gradient(135deg, #a855f7, #3b82f6);
+      color: #fff;
+      grid-column: span 2;
+      font-weight: 700;
+      font-size: 1.4rem;
+      box-shadow: 0 8px 20px rgba(168, 85, 247, 0.3);
+    }
+
+    .btn-equal:hover {
+      box-shadow: 0 10px 24px rgba(168, 85, 247, 0.45);
+      background: linear-gradient(135deg, #b566f8, #4f91f7);
+    }
+
+    /* History Side Panel */
+    .history-card {
+      width: 320px;
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 28px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .history-header h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .btn-clear-history {
+      height: 32px;
+      padding: 0 12px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #94a3b8;
+    }
+
+    .btn-clear-history:hover {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 380px;
+      padding-right: 4px;
+    }
+
+    .history-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .history-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+
+    .history-item {
+      background: rgba(0, 0, 0, 0.2);
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .history-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(168, 85, 247, 0.3);
+    }
+
+    .history-item .expr {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    .history-item .res {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #38bdf8;
+      margin-top: 2px;
+    }
+
+    .no-history {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.85rem;
+      margin-top: 40px;
+    }
+
+    @media (max-width: 768px) {
+      .app-container {
+        flex-direction: column;
+      }
+      .history-card {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Calculator Card -->
+    <div class="calculator-card">
+      <div class="header-bar">
+        <span class="brand-title">SMART CALCULATOR</span>
+        <div class="status-badge">
+          <div class="status-dot"></div>
+          Flask & MySQL
+        </div>
+      </div>
+
+      <div class="display-screen">
+        <div class="history-expression" id="prevDisplay"></div>
+        <div class="main-input" id="currentDisplay">0</div>
+      </div>
+
+      <div class="keypad">
+        <button class="btn-clear" onclick="clearDisplay()">C</button>
+        <button class="btn-op" onclick="appendInput('(')">(</button>
+        <button class="btn-op" onclick="appendInput(')')">)</button>
+        <button class="btn-op" onclick="appendInput('÷')">÷</button>
+
+        <button onclick="appendInput('7')">7</button>
+        <button onclick="appendInput('8')">8</button>
+        <button onclick="appendInput('9')">9</button>
+        <button class="btn-op" onclick="appendInput('×')">×</button>
+
+        <button onclick="appendInput('4')">4</button>
+        <button onclick="appendInput('5')">5</button>
+        <button onclick="appendInput('6')">6</button>
+        <button class="btn-op" onclick="appendInput('-')">-</button>
+
+        <button onclick="appendInput('1')">1</button>
+        <button onclick="appendInput('2')">2</button>
+        <button onclick="appendInput('3')">3</button>
+        <button class="btn-op" onclick="appendInput('+')">+</button>
+
+        <button onclick="appendInput('0')">0</button>
+        <button onclick="appendInput('.')">.</button>
+        <button onclick="deleteLast()">⌫</button>
+        <button class="btn-op" onclick="appendInput('%')">%</button>
+
+        <button class="btn-equal" onclick="calculateResult()">=</button>
+        <button class="btn-op" onclick="appendInput('^')">^</button>
+      </div>
+    </div>
+
+    <!-- History Panel -->
+    <div class="history-card">
+      <div class="history-header">
+        <h3>Calculation History</h3>
+        <button class="btn-clear-history" onclick="clearHistory()">Clear</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="no-history">No history saved yet</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentInput = "0";
+    let isEvaluated = false;
+
+    const currentDisplay = document.getElementById("currentDisplay");
+    const prevDisplay = document.getElementById("prevDisplay");
+    const historyList = document.getElementById("historyList");
+
+    function updateDisplay() {
+      currentDisplay.innerText = currentInput;
+    }
+
+    function appendInput(val) {
+      if (isEvaluated && !['+', '-', '×', '÷', '%', '^'].includes(val)) {
+        currentInput = val;
+        isEvaluated = false;
+      } else {
+        if (currentInput === "0" && val !== ".") {
+          currentInput = val;
+        } else {
+          currentInput += val;
+        }
+        isEvaluated = false;
+      }
+      updateDisplay();
+    }
+
+    function clearDisplay() {
+      currentInput = "0";
+      prevDisplay.innerText = "";
+      isEvaluated = false;
+      updateDisplay();
+    }
+
+    function deleteLast() {
+      if (currentInput.length === 1 || currentInput === "Error") {
+        currentInput = "0";
+      } else {
+        currentInput = currentInput.slice(0, -1);
+      }
+      updateDisplay();
+    }
+
+    async function calculateResult() {
+      if (!currentInput || currentInput === "Error") return;
+
+      const expr = currentInput;
+      prevDisplay.innerText = expr + " =";
+
+      try {
+        const response = await fetch('/api/calculate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ expression: expr })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          currentInput = data.result;
+          isEvaluated = true;
+          updateDisplay();
+          loadHistory();
+        } else {
+          // Client-side fallback calculation if server is offline or fails
+          clientSideFallback(expr);
+        }
+      } catch (err) {
+        // Network offline fallback
+        clientSideFallback(expr);
+      }
+    }
+
+    function clientSideFallback(expr) {
+      try {
+        let san = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**');
+        let res = eval(san);
+        currentInput = String(res);
+        isEvaluated = true;
+        updateDisplay();
+      } catch(e) {
+        currentInput = "Error";
+        updateDisplay();
+      }
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/history');
+        const data = await res.json();
+        
+        if (data.history && data.history.length > 0) {
+          historyList.innerHTML = data.history.map(item => `
+            <div class="history-item" onclick="useHistory('${item.result}')">
+              <div class="expr">${item.expression}</div>
+              <div class="res">= ${item.result}</div>
+            </div>
+          `).join('');
+        } else {
+          historyList.innerHTML = `<div class="no-history">No history saved yet</div>`;
+        }
+      } catch (e) {
+        console.log("Could not load history from backend.");
+      }
+    }
+
+    function useHistory(val) {
+      currentInput = val;
+      isEvaluated = true;
+      updateDisplay();
+    }
+
+    async function clearHistory() {
+      try {
+        await fetch('/api/history', { method: 'DELETE' });
+        loadHistory();
+      } catch(e) {
+        console.error(e);
+      }
+    }
+
+    // Keyboard support
+    document.addEventListener("keydown", (e) => {
+      if ((e.key >= '0' && e.key <= '9') || e.key === '.') appendInput(e.key);
+      else if (e.key === '+') appendInput('+');
+      else if (e.key === '-') appendInput('-');
+      else if (e.key === '*') appendInput('×');
+      else if (e.key === '/') { e.preventDefault(); appendInput('÷'); }
+      else if (e.key === '%') appendInput('%');
+      else if (e.key === '^') appendInput('^');
+      else if (e.key === '(' || e.key === ')') appendInput(e.key);
+      else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calculateResult(); }
+      else if (e.key === 'Backspace') deleteLast();
+      else if (e.key === 'Escape') clearDisplay();
+    });
+
+    // Initial load
+    loadHistory();
+  </script>
+</body>
+</html>
